@@ -1,29 +1,23 @@
 'use strict';
-/* guide.js: helping the player know what's what.
-   The goal bar, the golden trail, name tags, and the "you found something" cards. */
+/* guide.js: the "you found something" cards and name tags.
+   Also the goal bar and golden trail, which are OFF unless the player turns on "Guide me" in the Bag. */
 
 /* ---------- who everyone is ---------- */
 const ROLE = { nan: 'looks after the fire', marta: 'baker', finn: 'up to something', ambrose: 'vicar', hob: 'carpenter', percival: 'poet', mayor: 'the mayor', juno: 'lost a kite', tam: 'dog owner', tom: 'Tilly\'s dad', tilly: 'explorer', ziggy: 'shop', pell: 'delivers the post', isolde: 'painter', pippin: 'apple grower', bea: 'beekeeper', wren: 'miller', dot: 'pumpkin farmer', barnaby: 'pumpkin farmer', grizzelda: 'hermit', ollie: 'snowman builder', fernsby: 'mushroom expert', ash: 'fire keeper', cole: 'helps Ash', mudge: 'potions and gossip', ribbert: 'singer', chief: 'boss of the Grumbles', odalys: 'ferry captain', wick: 'lighthouse keeper', kipper: 'fishing', sandy: 'crab races', oona: 'food shop', bram: 'engineer', goose: 'very large goose' };
-const VERB = { chat: 'Talk', paw: 'Pet', hand: 'Pick up', eye: 'Look', pot: 'Use fire', climb: 'Climb', bell: 'Ring', ember: 'Light it', slap: 'Whack' };
+const VERB = { torch: 'Whack', chat: 'Talk', paw: 'Pet', hand: 'Pick up', eye: 'Look', pot: 'Use fire', climb: 'Climb', bell: 'Ring', ember: 'Light it', slap: 'Whack' };
 
 /* ---------- cards: the first time you find something, say what it's for ---------- */
 const CARD = {
-  stick: ['A good stick', 'Tap the yellow button to whack things.\nTouch it to a fire and it becomes a torch.'],
-  coins: ['Coins', 'Spend these at shops. Whack pots, crates and barrels to find more.'],
-  food: ['Something to eat', 'Food gives you hearts back. Open your Bag and tap it to eat. You can also cook it at a campfire.'],
-  ember: ['Ember lantern', 'Tap the white button to throw fire. It burns brambles, lights lamps and melts ice.'],
-  frost: ['Frost chime', 'Tap the white button to freeze water, then walk across it. It freezes Grumbles, too.'],
-  gust: ['Gust fan', 'Tap the white button to make a huge wind. It blows mist away and spins pinwheels.'],
-  swap: ['You have two tools', 'Tap the small round button to swap between them.'],
-  scarf: ['Woolly scarf', 'The cold can\'t hurt you any more. You\'re wearing it all the time now.'],
-  sail: ['Sailcloth', 'Exactly what a ferry needs. Take it to Captain Odalys at the harbour.'],
-  egg: ['A huge speckled egg', 'It\'s warm. Take it back to Gerald the goose in Soggybottom.'],
-  kite: ['Red kite', 'It has "JUNO" on it in crayon. Juno is in the village.'],
-  letter: ['A letter', 'It\'s for Wick at the lighthouse. You could take a peek in your Bag... or not.'],
-  pip: ['You found a Pipkin!', 'Pipkins are tiny seed people who love hide and seek. Every 4 you find makes you stronger.'],
-  grumble: ['Watch out, a Grumble!', 'Whack it three times, or run away. When it lifts its club, dodge!'],
-  cold: ['It\'s freezing up here!', 'Stay cold too long and you lose hearts. Stand by a fire, carry a burning stick, eat something hot, or wear a scarf.'],
-  swim: ['You\'re swimming', 'The green ring is your energy. If it runs out, you sink! Running uses it up, too.'],
+  stick: ['A good stick', 'Forked, knobbly and very dry. It even has a leaf.'],
+  ember: ['Ember lantern', 'The flame inside never goes out. It badly wants to be somewhere else.'],
+  frost: ['Frost chime', 'It hums when you touch it. Nearby puddles look nervous.'],
+  gust: ['Gust fan', 'One flap, one gale. Hold on to your hat.'],
+  scarf: ['Woolly scarf', 'So cosy that winter gives up.'],
+  sail: ['Sailcloth', 'Big, strong and stripy. A boat would love this.'],
+  egg: ['A huge speckled egg', 'It\'s warm. Somebody must be missing it.'],
+  kite: ['Red kite', 'It has "JUNO" on it in crayon.'],
+  letter: ['A letter', 'It says "Wick, The Lighthouse" on the front.'],
+  pip: ['A Pipkin!', 'A tiny seed person. It was hiding, you found it, and it\'s thrilled.'],
 };
 const cardQ = [];
 function card(k, pic = k) { if (!CARD[k] || S.f['c_' + k]) return false; S.f['c_' + k] = 1; cardQ.push([k, pic]); return true; }
@@ -97,7 +91,7 @@ function goal() {
 }
 let now_ = null, goalT = 0, goalKey = '';
 function tickGoal(dt) {
-  goalT -= dt; if (goalT > 0) return; goalT = .25; now_ = goal(); const key = now_.t + '|' + now_.how; if (key !== goalKey) { const fresh_ = goalKey && now_.t !== goalKey.split('|')[0]; goalKey = key; $('goalt').textContent = now_.t; $('goalh').textContent = now_.how; if (fresh_) { const b = $('goal'); b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); } }
+  if ($('goal').hidden === !!S.f.guide) { $('goal').hidden = !S.f.guide; document.body.classList.toggle('guide', !!S.f.guide); } if (!S.f.guide) { now_ = null; goalKey = ''; Trail.pts = []; return; } goalT -= dt; if (goalT > 0) return; goalT = .25; now_ = goal(); const key = now_.t + '|' + now_.how; if (key !== goalKey) { const fresh_ = goalKey && now_.t !== goalKey.split('|')[0]; goalKey = key; $('goalt').textContent = now_.t; $('goalh').textContent = now_.how; if (fresh_) { const b = $('goal'); b.classList.remove('new'); void b.offsetWidth; b.classList.add('new'); } }
   if (now_.x != null && !S.f.noTrail) Trail.aim(now_);
   else Trail.pts = [];
 }
@@ -132,10 +126,10 @@ function drawTrail() {
 function drawNames(toX, toY) {
   if (talking || busy) return; for (const n of npcs) {
     if (n.mute || !TALK[n.id] || !NAMES[n.id] || (target && target.n === n)) continue; const d = hyp(n.x - hero.x, n.y - hero.y); if (d > 330 || barks.some(b => b.e === n)) continue; const X = toX(n.x), Y = toY(n.y - (n.id === 'chief' ? 92 : 68)); if (X < -30 || X > VW + 30 || Y < 130) continue; const near = d < 190;
-    if (!S.met[n.id] && !(now_ && now_.x === n.x)) { const y = Y - (near ? 38 : 8) + Math.sin(clock * 4 + n.hx) * 2; g.beginPath(); g.arc(X, y, 10.5, 0, TAU); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(X, y, 8, 0, TAU); g.fillStyle = '#ffcb45'; g.fill(); g.font = '800 14px Nunito, sans-serif'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('!', X, y + 5); }
-    if (near) { g.globalAlpha = clamp((190 - d) / 30); tidy(NAMES[n.id], X, Y - (ROLE[n.id] ? 14 : 0), 15, '#fff'); if (ROLE[n.id]) tidy(ROLE[n.id], X, Y + 2, 13, '#ffe39a'); g.globalAlpha = 1; }
+    if (S.f.guide && !S.met[n.id] && !(now_ && now_.x === n.x)) { const y = Y - (near ? 38 : 8) + Math.sin(clock * 4 + n.hx) * 2; g.beginPath(); g.arc(X, y, 10.5, 0, TAU); g.fillStyle = INK; g.fill(); g.beginPath(); g.arc(X, y, 8, 0, TAU); g.fillStyle = '#ffcb45'; g.fill(); g.font = '800 14px Nunito, sans-serif'; g.textAlign = 'center'; g.fillStyle = INK; g.fillText('!', X, y + 5); }
+    if (near && (S.met[n.id] || S.f.guide)) { g.globalAlpha = clamp((190 - d) / 30); tidy(NAMES[n.id], X, Y - (S.f.guide && ROLE[n.id] ? 14 : 0), 15, '#fff'); if (S.f.guide && ROLE[n.id]) tidy(ROLE[n.id], X, Y + 2, 13, '#ffe39a'); g.globalAlpha = 1; }
   }
-  if (!target || !target.l) return; const q = target.n && ROLE[target.n.id], X0 = toX(target.x), Y = Math.max(toY(target.y - (target.h || 40)) - 26, 168); g.font = '800 15px Nunito, sans-serif'; const w = g.measureText(target.l).width / 2 + 8, X = clamp(X0, w, VW - w); tidy(target.l, X, Y - (q ? 15 : 0), 16, '#fff'); if (q) tidy(q, X, Y + 1, 13, '#ffe39a');
+  if (!target || !target.l || !(S.f.guide || target.n && S.met[target.n.id])) return; const q = S.f.guide && target.n && ROLE[target.n.id], X0 = toX(target.x), Y = Math.max(toY(target.y - (target.h || 40)) - 26, 168); g.font = '800 15px Nunito, sans-serif'; const w = g.measureText(target.l).width / 2 + 8, X = clamp(X0, w, VW - w); tidy(target.l, X, Y - (q ? 15 : 0), 16, '#fff'); if (q) tidy(q, X, Y + 1, 13, '#ffe39a');
 }
 
 /* ---------- the Goals page ---------- */

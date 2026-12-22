@@ -239,8 +239,8 @@ const VINES = [];
 
   /* the Hollow (cave) */
   put('bed', 7250, 950); put('drip', 7115, 985, { v: 0 }); put('drip', 7385, 990, { v: 1 }); put('cavegem', 7185, 1030, { v: 0 }); put('cavegem', 7370, 850, { v: 1 });
-  put('painting', 7185, 868, { v: 0 }); put('painting', 7120, 440, { v: 1 }); put('painting', 7390, 430, { v: 2 }); put('painting', 7660, 400, { v: 3 });
-  put('pot', 7330, 610); put('pot', 7360, 590, { v: 1 }); put('pot', 7150, 610, { v: 2 }); put('pot', 7820, 560, { v: 1 }); put('pot', 7850, 540); put('drip', 7370, 410, { v: 2 }); put('cavegem', 7410, 600, { v: 2 }); put('cavegem', 7630, 560, { v: 0 }); put('drip', 7620, 420, { v: 1 }); put('cavegem', 7680, 220, { v: 1 });
+  put('painting', 7185, 868, { v: 0 }); put('painting', 7120, 440, { v: 1 }); put('painting', 7372, 452, { v: 2 }); put('painting', 7660, 400, { v: 3 });
+  put('pot', 7330, 610); put('pot', 7360, 590, { v: 1 }); put('pot', 7150, 610, { v: 2 }); put('pot', 7820, 560, { v: 1 }); put('pot', 7850, 540); put('drip', 7455, 610, { v: 2 }); put('cavegem', 7405, 625, { v: 2 }); put('cavegem', 7630, 560, { v: 0 }); put('drip', 7590, 520, { v: 1 }); put('cavegem', 7680, 220, { v: 1 });
   VINES.push({ id: 'v1', x: 7250, y: 740, k: 'vine', w: 96 }, { id: 'v2', x: 7480, y: 508, k: 'bramble', w: 70 }, { id: 'v3', x: 7085, y: 522, k: 'bramble', w: 60 });
   VINES.push({ id: 'v4', x: 1235, y: 1300, k: 'bramble', w: 80 }, { id: 'v5', x: 1130, y: 1310, k: 'bramble', w: 80 }, { id: 'v6', x: 4930, y: 1285, k: 'bramble', w: 80 });
 
@@ -252,7 +252,7 @@ const VINES = [];
   /* Tollbrook */
   put('well', PLAZA.x, PLAZA.y - 6); put('chapel', 3130, 2745); put('house', 2790, 2865, { v: 0 }); put('house', 2965, 2790, { v: 1 }); put('house', 2715, 3215, { v: 2 }); put('house', 2915, 3330, { v: 3 }); put('house', 3300, 3440, { v: 1 }); put('house', 3585, 3080, { v: 0 }); put('house', 3610, 2870, { v: 2 }); put('house', 3520, 3420, { v: 3 }); put('house', 3560, 2650, { v: 1 });
   put('stall', 3050, 3165, { v: 0 }); put('stall', 3370, 3145, { v: 1 }); put('stall', 3030, 2895, { v: 2 }); put('bench', 3310, 2925); put('bench', 3255, 3185); put('notice', 3190, 2885); put('tower', 2560, 2850); keep(2560, 2880, 60);
-  put('cart', 3480, 3000); put('washing', 2830, 3140); put('washing', 3480, 2820); put('statue', 3290, 2790, { v: 1 }); put('woodpile', 3660, 2720); put('logs', 3530, 2720); put('logs', 3690, 2650); put('bigpot', 3390, 3190);
+  put('cart', 3480, 3000); put('washing', 2830, 3140); put('washing', 3480, 2820); put('statue', 3290, 2790, { v: 2 }); put('woodpile', 3660, 2720); put('logs', 3530, 2720); put('logs', 3690, 2650); put('bigpot', 3390, 3190);
   for (const [x, y] of [[3080, 3055], [3330, 3045], [3200, 2870], [2940, 2955], [3440, 3215], [3140, 3240], [2660, 3000], [3450, 2700]]) put('lamp', x, y);
   for (const [x, y] of [[2860, 2875], [2895, 2870], [3040, 2775], [3225, 2755], [3255, 2760], [2780, 3230], [2985, 3340], [3370, 3450], [3515, 3085], [3655, 3090], [3540, 2885], [3590, 3425]]) put('flowerpot', x, y, { v: V() });
   for (const [x, y] of [[2650, 3225], [3110, 3180], [3425, 3155], [3680, 2885], [3450, 3430], [2965, 2905], [3640, 3080], [2850, 3345]]) put(R.chance(.5) ? 'barrel' : 'crate', x, y, { v: V() });

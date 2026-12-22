@@ -45,7 +45,7 @@ function pushOut(e, r) {
   if (!S.done.cavebrz) hit = outBox(e, r, door.x - 50, door.y - 26, door.x + 50, door.y) || hit;
   if (!S.done.ice) hit = outCircle(e, r, block.x, block.y - 4, 26) || hit;
   hit = outCircle(e, r, cage.x, cage.y - 4, 20) || hit;
-  for (const m of MIST) if (!S.done[m.id] && e === hero && outCircle(e, r, m.x, m.y, m.r)) { hit = true; hint('mist', S.tools.includes('gust') ? 'My Gust fan could shift this mist!' : 'I can\'t get through this mist. I need a big wind.'); if (Math.random() < .06) burst(e.x, e.y - 20, 3, 'mist'); }
+  for (const m of MIST) if (!S.done[m.id] && e === hero && outCircle(e, r, m.x, m.y, m.r)) { hit = true; hint('mist', 'The mist just pushes me back.'); if (Math.random() < .06) burst(e.x, e.y - 20, 3, 'mist'); }
   return hit;
 }
 const ice = [];
@@ -158,8 +158,8 @@ function swing() { if (hero.swing != null || !S.f.stick) return; hero.swing = 0;
 function hitArc() {
   const c = Math.cos(hero.ang), s = Math.sin(hero.ang), hx = hero.x + c * 26, hy = hero.y - 6 + s * 24, R = 34; let hitSomething = false;
   for (const f of fires()) if (hyp(f.x - hero.x, f.y - hero.y) < 74) { if (!hero.lit) { Snd.play('fire'); burst(hx, hy, 6, 'spark', '#ffb14d'); } hero.lit = 50; } for (const l of LAMPS) if (S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 40) hero.lit = 50;
-  if (hero.lit > 0) ignite(hx, hy, 16); else { for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 44) hint('lamp', S.tools.includes('ember') ? 'My Ember lantern could light this.' : 'It needs lighting. I need a burning stick.'); if (!S.done.ice && hyp(block.x - hx, block.y - 12 - hy) < 50) hint('ice', 'Frozen solid. Fire would melt it.'); if (!S.done.cage && hyp(cage.x - hx, cage.y - 10 - hy) < 44) hint('cage', 'Locked. I bet those three stone bowls open it.'); }
-  for (const v of VINES) if (!S.done[v.id] && Math.abs(v.x - hx) < v.w / 2 + 24 && Math.abs(v.y - 14 - hy) < 44) { hitSomething = true; if (v.k === 'vine') { v.hp = (v.hp || 3) - 1; v.shake = 1; Snd.play('cut'); burst(hx, hy - 10, 8, 'leaf'); if (v.hp <= 0) { S.done[v.id] = 1; burst(v.x, v.y - 20, 22, 'leaf'); Snd.play('secret'); } } else if (!v.burn) { hint('bramble', S.tools.includes('ember') ? 'Too thorny to whack. My Ember lantern would burn it!' : 'Too thorny to whack. Fire would burn it, though.'); v.shake = 1; Snd.play('thud'); burst(hx, hy - 6, 4, 'bit', '#9c5c74'); } }
+  if (hero.lit > 0) ignite(hx, hy, 16); else { for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 44) hint('lamp', 'Stone cold.'); if (!S.done.ice && hyp(block.x - hx, block.y - 12 - hy) < 50) hint('ice', 'Frozen solid.'); if (!S.done.cage && hyp(cage.x - hx, cage.y - 10 - hy) < 44) hint('cage', 'Locked tight.'); }
+  for (const v of VINES) if (!S.done[v.id] && Math.abs(v.x - hx) < v.w / 2 + 24 && Math.abs(v.y - 14 - hy) < 44) { hitSomething = true; if (v.k === 'vine') { v.hp = (v.hp || 3) - 1; v.shake = 1; Snd.play('cut'); burst(hx, hy - 10, 8, 'leaf'); if (v.hp <= 0) { S.done[v.id] = 1; burst(v.x, v.y - 20, 22, 'leaf'); Snd.play('secret'); } } else if (!v.burn) { hint('bramble', 'Ow! Too thorny to whack.'); v.shake = 1; Snd.play('thud'); burst(hx, hy - 6, 4, 'bit', '#9c5c74'); } }
   for (const p of [...propsIn(hx - 70, hy - 60, hx + 70, hy + 70)]) {
     const m = KIND[p.k], d = hyp(p.x - hx, p.y - 6 - hy); if (d > R + Math.max(p.r, 8)) continue;
     if (m.cut) { burst(p.x, p.y - 10, 5, 'leaf', p.k === 'wheat' ? '#ffdc76' : null); Snd.play('cut'); if (m.drop) drop(m.drop, p.x, p.y); else if (Math.random() < .07) drop('coins', p.x, p.y, 1); else if (Math.random() < .015) drop('apple', p.x, p.y); removeProp(p); }
@@ -207,7 +207,7 @@ function findTarget() {
   if (!S.done.nanapple) c(1546, 2985, 38, 'hand', () => { S.done.nanapple = 1; give('roast'); if (!S.met.nan) { S.f.swiped = 1; tale('swipe', 'You swiped a baked apple from beside a stranger\'s fire. It was still warm. She noticed.'); S.cheek++; } }, 0, { h: 34, l: 'Baked apple', v: 'Take' });
   if (S.done.cage && !S.tools.includes('ember')) c(cage.x, cage.y, 50, 'hand', () => { gainTool('ember'); STORY.gotEmber(); }, -10, { h: 60, l: 'Ember lantern', v: 'Take' });
   if (S.done.ice && !S.tools.includes('frost')) c(block.x, block.y, 48, 'hand', () => { gainTool('frost'); STORY.gotFrost(); }, -10, { h: 40, l: 'Frost chime', v: 'Take' });
-  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id]) c(l.x, l.y, 56, 'ember', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52, l: l.big ? 'Old lamp' : 'Stone bowl' });
+  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id]) c(l.x, l.y, 56, 'torch', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52, l: l.big ? 'Old lamp' : 'Stone bowl', v: 'Light it' });
   if (!S.done.egg) c(EGG.x, EGG.y, 44, 'hand', () => STORY.takeEgg(), -4, { h: 34, l: 'Gerald\'s egg', v: 'Grab it' });
   for (const p of propsIn(hx - 70, hy - 60, hx + 70, hy + 90)) {
     const m = KIND[p.k]; if (m.pick && !p.used) c(p.x, p.y, m.brush ? 36 : 32, 'hand', () => { p.used = 1; Snd.play('rustle'); give(m.pick, m.pick === 'berry' ? 2 : 1); if (p.k === 'berrybush') p.k = 'berrybare'; else removeProp(p); }, 8, { h: 34, l: ITEM[m.pick].n });
