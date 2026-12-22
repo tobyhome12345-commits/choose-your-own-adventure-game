@@ -63,7 +63,7 @@ const LAKES = [ // [outline, terrain]
   { p: wob(1130, 4680, 120, 80, 11), t: T.SHALLOW, hot: 1 }, { p: wob(1720, 5130, 100, 65, 12), t: T.SHALLOW, hot: 1 }, { p: wob(1190, 2010, 110, 70, 13), t: T.SHALLOW },
   { p: wob(3820, 4010, 95, 60, 14), t: T.SHALLOW },
 ];
-const ISLET = wob(4150, 2420, 105, 82, 21, 10);
+const ISLET = wob(4150, 2426, 116, 92, 21, 10);
 const PATHS = [
   [[800, 3040], [1050, 3060], [1300, 3040], [1500, 3085], [1750, 2985], [2050, 3055], [2350, 2965], [2650, 3045], [2950, 3000], [3200, 3040]],
   [[3200, 3040], [3500, 3200], [3850, 3440], [4190, 3490], [4550, 3420], [4720, 3270], [5080, 2960], [5450, 2890], [5850, 2900]],
@@ -197,14 +197,14 @@ const MIST = [{ id: 'mistR', x: 5250, y: 2470, r: 150 }, { id: 'mistM', x: 2360,
 /* Pipkins: shy little seed-people. h is how each one is hiding. */
 const PIPS = [
   { id: 'p1', x: 1120, y: 2870, h: 'rock' }, { id: 'p2', x: 1880, y: 2790, h: 'leaf' }, { id: 'p3', x: 1930, y: 3260, h: 'flower', hops: [[2000, 3330], [1910, 3400], [2050, 3440]] },
-  { id: 'p4', x: 1330, y: 1780, h: 'leaf' }, { id: 'p5', x: 1700, y: 1330, h: 'rock' }, { id: 'p6', x: 2480, y: 860, h: 'rock' }, { id: 'p7', x: 3700, y: 760, h: 'wheel' }, { id: 'p8', x: 4085, y: 2450, h: 'rock' },
+  { id: 'p4', x: 1330, y: 1780, h: 'leaf' }, { id: 'p5', x: 1700, y: 1330, h: 'rock' }, { id: 'p6', x: 2480, y: 860, h: 'rock' }, { id: 'p7', x: 3700, y: 760, h: 'wheel' }, { id: 'p8', x: 4076, y: 2412, h: 'rock' },
   { id: 'p9', x: 3330, y: 2770, h: 'leaf' }, { id: 'p10', x: 5230, y: 1380, h: 'wheel' }, { id: 'p11', x: 4560, y: 1080, h: 'flower', hops: [[4640, 1000], [4720, 1080], [4660, 1160]] }, { id: 'p12', x: 5480, y: 2250, h: 'rock' },
   { id: 'p13', x: 5560, y: 4470, h: 'wheel' }, { id: 'p14', x: 4560, y: 5080, h: 'rock' }, { id: 'p15', x: 3560, y: 5200, h: 'flower', hops: [[3480, 5170], [3640, 5240], [3560, 5130]] }, { id: 'p16', x: 2360, y: 5480, h: 'rock' },
   { id: 'p17', x: 1130, y: 4390, h: 'leaf' }, { id: 'p18', x: 1700, y: 5380, h: 'rock' }, { id: 'p19', x: 2580, y: 3750, h: 'leaf' }, { id: 'p20', x: 5380, y: 3560, h: 'leaf' },
 ];
 const CHESTS = [
   { id: 'c1', x: 6985, y: 500, give: { apple: 2, coins: 10 } }, { id: 'c2', x: 4205, y: 2385, give: { coins: 40, pepper: 1 } }, { id: 'c3', x: 1000, y: 1330, give: { coins: 25, honey: 1 } }, { id: 'c4', x: 2600, y: 700, give: { coins: 20, pepper: 2 } },
-  { id: 'c5', x: 5520, y: 2560, give: { coins: 30, mushroom: 2 } }, { id: 'c6', x: 5600, y: 1700, give: { coins: 20, wheat: 3 } }, { id: 'c7', x: 3150, y: 5700, give: { coins: 35, honey: 1 } }, { id: 'c8', x: 1100, y: 5080, give: { coins: 25, pepper: 1 } }, { id: 'c9', x: 5250, y: 5080, give: { coins: 25, apple: 3 } }, { id: 'c10', x: 3850, y: 4330, give: { coins: 40, honey: 1 } },
+  { id: 'c5', x: 5530, y: 2484, lock: 'pz1', give: { coins: 60, honey: 1 } }, { id: 'c6', x: 5600, y: 1700, lock: 'suns', give: { coins: 50, wheat: 3 } }, { id: 'c7', x: 3150, y: 5700, give: { coins: 35, honey: 1 } }, { id: 'c8', x: 1100, y: 5080, give: { coins: 25, pepper: 1 } }, { id: 'c9', x: 5250, y: 5080, give: { coins: 25, apple: 3 } }, { id: 'c10', x: 3850, y: 4330, give: { coins: 40, honey: 1 } },
 ];
 const SIGNS = [
   [1590, 3140, 'EAST: Tollbrook.  NORTH: Whisperwood.\nSOUTH: Cinderwood.  WEST: a hole with someone asleep in it.'], [2130, 3120, 'Whisperwood this way.\nIf the trees start chatting, be polite.'],
@@ -213,6 +213,20 @@ const SIGNS = [
   [3170, 4260, 'Do NOT follow the side path. There is a Grumble camp and they are VERY grumpy and they have a VERY big drum.'], [2890, 5190, 'BEWARE OF THE GOOSE'], [2830, 5210, 'NO REALLY'], [4870, 5130, 'FERRY TIMES\nMon: no.  Tue: no.  Wed: no.\nThu: ask again.  Fri: no.'],
   [5380, 2810, 'THE OLD GATE\nThree lamps lit, the way unknit.\nOne in the wood, one on the water, one in the white.'], [4640, 1420, 'GOLDENROW\nPlease do not climb, lean on, or fall in love with the pumpkin.'], [2000, 4210, 'Hot springs ahead.\nThey fix sore feet, sad hearts and most bruises.'], [7120, 800, ''],
 ].filter(s => s[2]).map(([x, y, t]) => ({ x, y, t }));
+/* ---------- puzzles: where the pieces stand. How they work is in puzzle.js ---------- */
+/* stone blocks you push onto plates. [column, row] on a little grid; x, y is the middle of the top left square. */
+const BOARDS = [
+  { id: 'pz0', x: 7668, y: 432, c: 46, w: 4, h: 3, blocks: [[2, 1]], plates: [[0, 0]], posts: [] },
+  { id: 'pz1', x: 5434, y: 2536, c: 48, w: 5, h: 4, blocks: [[4, 0], [3, 3]], plates: [[1, 0], [1, 3]], posts: [[3, 0], [0, 1], [2, 3]], floor: 1 },
+];
+/* the lump of ice: hit it and it slides until something stops it */
+const POND = { x: 3056, y: 1192, c: 50, rocks: [[3, 0]], spring: [4, -1] };
+/* the three old lamps are shut, and each one opens a different way */
+const SINGERS = [{ x: 1076, y: 1252, c: '#ff8a7a', g: 'tri' }, { x: 1106, y: 1192, c: '#ffd45e', g: 'dot' }, { x: 1194, y: 1192, c: '#8be08a', g: 'box' }, { x: 1224, y: 1252, c: '#7fd0ff', g: 'moon' }];
+const TUNE = [1, 3, 0, 2];
+const MIRROR = { xs: [4096, 4132, 4168, 4204], y: 2450, water: 2532, want: [1, 0, 1, 1] };
+const WATCHERS = [{ x: 5250, y: 2352, d: 3, want: 0 }, { x: 5342, y: 2472, d: 1, want: 1 }, { x: 5250, y: 2562, d: 0, want: 2 }, { x: 5158, y: 2472, d: 1, want: 3 }]; // d: 0 down, 1 left, 2 up, 3 right
+const SUNS = { xs: [5528, 5576, 5624, 5672], y: 1768, start: [1, 1, 1, 0] };
 const HIVES = [[2520, 3690], [2170, 3990], [2620, 3860], [4590, 990]];
 
 const RESERVE = []; // circles kept clear of random plants
@@ -239,8 +253,8 @@ const VINES = [];
 
   /* the Hollow (cave) */
   put('bed', 7250, 950); put('drip', 7115, 985, { v: 0 }); put('drip', 7385, 990, { v: 1 }); put('cavegem', 7185, 1030, { v: 0 }); put('cavegem', 7370, 850, { v: 1 });
-  put('painting', 7185, 868, { v: 0 }); put('painting', 7120, 440, { v: 1 }); put('painting', 7372, 452, { v: 2 }); put('painting', 7660, 400, { v: 3 });
-  put('pot', 7330, 610); put('pot', 7360, 590, { v: 1 }); put('pot', 7150, 610, { v: 2 }); put('pot', 7820, 560, { v: 1 }); put('pot', 7850, 540); put('drip', 7455, 610, { v: 2 }); put('cavegem', 7405, 625, { v: 2 }); put('cavegem', 7630, 560, { v: 0 }); put('drip', 7590, 520, { v: 1 }); put('cavegem', 7680, 220, { v: 1 });
+  put('painting', 7185, 868, { v: 0 }); put('painting', 7120, 440, { v: 1 }); put('painting', 7372, 452, { v: 2 });
+  put('pot', 7330, 610); put('pot', 7360, 590, { v: 1 }); put('pot', 7150, 610, { v: 2 }); put('pot', 7820, 560, { v: 1 }); put('pot', 7850, 540); put('drip', 7455, 610, { v: 2 }); put('cavegem', 7405, 625, { v: 2 }); put('cavegem', 7630, 560, { v: 0 }); put('drip', 7590, 540, { v: 1 }); put('cavegem', 7680, 220, { v: 1 });
   VINES.push({ id: 'v1', x: 7250, y: 740, k: 'vine', w: 96 }, { id: 'v2', x: 7480, y: 508, k: 'bramble', w: 70 }, { id: 'v3', x: 7085, y: 522, k: 'bramble', w: 60 });
   VINES.push({ id: 'v4', x: 1235, y: 1300, k: 'bramble', w: 80 }, { id: 'v5', x: 1130, y: 1310, k: 'bramble', w: 80 }, { id: 'v6', x: 4930, y: 1285, k: 'bramble', w: 80 });
 
@@ -302,10 +316,14 @@ const VINES = [];
 
   /* The Old Gate */
   put('gate', 5850, 2880); keep(5820, 2930, 120); keep(5680, 3000, 60);
-  for (const [x, y, k, v] of [[5520, 2800, 'column', 0], [5620, 2800, 'column', 1], [5520, 2990, 'columnB', 0], [5640, 2860, 'columnB', 1], [5330, 2990, 'column', 1], [5230, 2850, 'columnB', 2], [5140, 3080, 'arch', 0], [5380, 2660, 'arch', 1], [5120, 2480, 'column', 0], [5380, 2470, 'column', 1], [5170, 2350, 'column', 1], [5330, 2350, 'column', 0], [5250, 2330, 'statue', 0], [5700, 3330, 'column', 0], [5560, 3430, 'columnB', 1]]) put(k, x, y, { v });
-  for (const [x, y] of [[5080, 2800], [5145, 2800], [5400, 2800], [5480, 2660], [5545, 2660], [5290, 3110], [5355, 3110], [5420, 3110], [5650, 2620], [5090, 2600], [5700, 2540], [5450, 3330], [5385, 3330]]) if (ok(x, y, 20)) put('wall', x, y, { v: V() });
+  for (const [x, y, k, v] of [[5520, 2800, 'column', 0], [5620, 2800, 'column', 1], [5520, 2990, 'columnB', 0], [5640, 2860, 'columnB', 1], [5330, 2990, 'column', 1], [5230, 2850, 'columnB', 2], [5140, 3080, 'arch', 0], [5330, 2672, 'arch', 1], [5120, 2480, 'column', 0], [5380, 2470, 'column', 1], [5170, 2350, 'column', 1], [5330, 2350, 'column', 0], [5250, 2268, 'statue', 0], [5700, 3330, 'column', 0], [5560, 3430, 'columnB', 1]]) put(k, x, y, { v });
+  for (const [x, y] of [[5080, 2800], [5145, 2800], [5400, 2800], [5290, 3110], [5355, 3110], [5420, 3110], [5090, 2600], [5700, 2540], [5450, 3330], [5385, 3330]]) if (ok(x, y, 20)) put('wall', x, y, { v: V() });
   keep(5250, 2470, 130); put('tentS', 5720, 3070); put('crate', 5640, 3080); put('woodpile', 5610, 3000); keep(5680, 3480, 50); keep(5480, 2250, 60);
   put('easel', 3680, 2570); put('bench', 3600, 2590); keep(3650, 2570, 60); keep(4150, 2420, 70);
+
+  /* room for the puzzles */
+  put('boulderS', POND.x + 150, POND.y + 8, { v: 1, s: .85 }); for (const q of [[3056, 1036, 60], [3130, 1036, 60], [3206, 1040, 66], [2870, 1140, 50], [3290, 1142, 60]]) keep(...q);
+  keep(5480, 2610, 130); keep(5580, 2610, 130); keep(5530, 2530, 100); keep(5480, 2740, 60); keep(5580, 2740, 60); for (const x of [5520, 5600, 5680]) keep(x, 1840, 58); for (const w of WATCHERS) keep(w.x, w.y, 34); for (const x of SUNS.xs) keep(x, SUNS.y, 44); keep(5600, 1735, 70); for (const w of SINGERS) keep(w.x, w.y, 26);
 
   /* everybody and everything gets a little elbow room */
   for (const k in PLACE) keep(PLACE[k][0], PLACE[k][1], 34);

@@ -37,11 +37,12 @@ const getFlame = near => { const f = near || closest(fires().filter(q => !q.cave
 const withFire = S_ => S.tools.includes('ember') ? 'Face it and throw fire with your Ember lantern (white button).' : 'Quick, before your stick goes out! Go up to it and tap the yellow button.';
 
 const getEmber = () => { if (S.done.cage) return at_(cage, 'Take the Ember lantern', 'The cage is open! Go and grab it.'); const left = LAMPS.filter(l => l.id.startsWith('brz') && !S.done[l.id]); if (!flaming()) return getFlame(FIRES[4]); return at_(closest(left), `Light the stone bowls (${3 - left.length} of 3)`, 'Carry your burning stick to each bowl and tap the yellow button. That opens the cage.'); };
-const getFrost = () => { if (S.done.ice) return at_(block, 'Take the Frost chime', 'It\'s free! Pick it up.'); if (!flaming()) return getFlame(FIRES[2]); return at_(block, 'Melt the big block of ice', withFire()); };
+const getFrost = () => { if (S.done.ice) return at_(block, 'Take the Frost chime', 'It\'s free! Pick it up.'); return at_(block, 'Get the thing out of the ice', 'Give it a whack and watch where it goes. One bit of the pond is steaming...', { live: 1 }); };
 const getGust = () => { if (S.done.v6) return at_(spot('wren'), 'Talk to Wren the miller', 'Her windmill works again. She\'ll want to thank you.'); const v = VINES.find(q => q.id === 'v6'); if (!flaming()) return getFlame(FIRES[8]); return at_({ x: v.x, y: v.y + 20 }, 'Burn the brambles off the windmill', withFire()); };
 const getSail = () => { if (S.coins >= 45) return at_(spot('ziggy'), 'Buy sailcloth from Ziggy', 'It costs 45 coins, and you\'ve got enough.'); const c = closest(CHESTS.filter(q => !S.done[q.id] && !['c1', 'c2'].includes(q.id))); return at_(c || spot('ziggy'), `Collect 45 coins for sailcloth (you have ${S.coins})`, c ? 'There\'s a treasure chest this way. Pots, crates and barrels have coins, too.' : 'Whack pots, crates and barrels. Then buy it from Ziggy.'); };
 const getCake = () => { if (S.coins >= 6 && S.met.marta) return at_(spot('marta'), 'Buy a honey bun from Marta', 'It costs 6 coins. Or cook honey and wheat together at a campfire.'); if (!has('honey')) { const h = closest(P.filter(p => p.k === 'beehive' && !p.gone && !p.used)); return at_(h || spot('ziggy'), 'Get some honey', h ? 'Take it from a beehive. Bees sting, unless you\'re carrying fire!' : 'Ziggy sells it in the village.'); } if (!has('wheat')) { const w = closest(P.filter(p => p.k === 'wheat' && !p.gone)); return at_(w || spot('wren'), 'Get some wheat', 'Whack the tall golden wheat with your stick.'); } return at_(closest(fires().filter(q => !q.cave)), 'Cook a honey cake', 'At the campfire, choose "Cook something". Put in honey and wheat.'); };
-const relight = (id, t) => S.tools.includes('ember') ? at_(lamp(id), t, 'Face it and throw fire with your Ember lantern (white button).') : getEmber();
+const OPEN = { lampW: ['Open the old lamp in Whisperwood', 'Watch the stones. Listen. Then join in.'], lampL: ['Open the old lamp on the lake', 'Have a good look at the reflection in the water.'], lampR: ['Open the old lamp in the ruins', 'One of the stone cats has already got it right.'] };
+const relight = (id, t) => sealed(lamp(id)) && (id !== 'lampW' || S.done.v4 || S.done.v5) ? at_(lamp(id), ...OPEN[id]) : S.tools.includes('ember') ? at_(lamp(id), t, 'Face it and throw fire with your Ember lantern (white button).') : getEmber();
 
 /* each way off the island: [what it's called, is it done?, where to go and how] */
 const ROUTES = {
@@ -76,12 +77,12 @@ const SIDE = {
 function goal() {
   const inCave = hero.x > 6700, G = 'Stand next to it and tap the yellow button.';
   if (inCave) {
-    if (S.f.vista || S.done.cavebrz) return at_({ x: CAVE.exit[0], y: CAVE.exit[1] }, 'Go outside', 'Follow the golden dots to the light.', { h: 30 });
+    if (doorOpen()) return at_({ x: CAVE.exit[0], y: CAVE.exit[1] }, 'Go outside', 'Follow the golden dots to the light.', { h: 30 });
     if (!S.f.stick) return at_({ x: 7335, y: 895 }, 'Pick up the stick', S.f.moved ? G : 'Drag your finger anywhere on the screen to walk.', { h: 34 });
     if (!S.done.v1) return at_({ x: 7250, y: 745 }, 'Whack through the vines', 'Walk up to them, then tap the yellow button a few times.');
-    const bowl = lamp('cavebrz'), lit = hero.lit > 0; if (!lit) return at_({ x: 7250, y: 510 }, 'Light your stick at the fire', 'Stand by the fire and tap the yellow button.', { h: 50 });
+    if (S.done.cavebrz) return at_(boards[0].stones[0], 'Move the big stone block', 'Walk into it to push it. Something on the floor matches it.'); const bowl = lamp('cavebrz'), lit = hero.lit > 0; if (!lit) return at_({ x: 7250, y: 510 }, 'Light your stick at the fire', 'Stand by the fire and tap the yellow button.', { h: 50 });
     if (!S.done.v2) { const v = VINES.find(q => q.id === 'v2'); return at_(v, 'Burn the brambles', 'Touch them with your burning stick: tap the yellow button.'); }
-    return at_(bowl, 'Light the stone bowl', 'Tap the yellow button next to it. Something might open!');
+    return at_(bowl, 'Light the stone bowl', 'Tap the yellow button next to it.');
   }
   if (!S.met.nan) return at_(spot('nan'), 'Talk to Nan by the campfire', 'Follow the golden dots, then tap the yellow button.');
   const k = S.track; if (!k) return { t: 'Choose how to escape the island', how: 'Tap here to pick a plan.' }; if (k === 'none') return { t: 'Exploring', how: 'Tap here when you want a goal.' };

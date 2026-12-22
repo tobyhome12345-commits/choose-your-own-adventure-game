@@ -18,7 +18,7 @@ const ITEM = {
   roast: { n: 'Campfire roast', heal: 4 }, stew: { n: 'Hearty stew', heal: 8, puff: 1 }, spicy: { n: 'Pepper soup', heal: 3, warm: 150, eat: 'Warm all the way down to your socks.' }, cake: { n: 'Honey cake', heal: 8, puff: 1 }, mush: { n: 'Suspicious mush', heal: 1, eat: 'It moved. You ate it anyway.' },
   scarf: { n: 'Woolly scarf', key: 1, d: 'Keeps the cold out for good.' }, sail: { n: 'Sailcloth', key: 1, d: 'Strong enough for a ferry.' }, egg: { n: 'Speckled egg', key: 1, d: 'Warm. Heavy. Somebody misses it.' }, kite: { n: 'Red kite', key: 1, d: 'It has "JUNO" on it in crayon.' }, letter: { n: 'Letter', key: 1, d: 'For Wick, at the lighthouse.' },
 };
-const TOOL = { ember: { n: 'Ember lantern', d: 'Throws fire. Lights lamps, burns brambles, melts ice.' }, frost: { n: 'Frost chime', d: 'Freezes water so you can walk on it. Also Grumbles.' }, gust: { n: 'Gust fan', d: 'One flap, one gale. Mist hates it.' } };
+const TOOL = { ember: { n: 'Ember lantern', d: 'Throws a little ball of fire. It never goes out.' }, frost: { n: 'Frost chime', d: 'Very, very cold. Hums louder near water.' }, gust: { n: 'Gust fan', d: 'One flap, one gale.' } };
 const fires = () => S.f.friend ? FIRES : FIRES.filter(f => !f.camp); // the Grumbles don't have a fire until you help them
 const has = (k, n = 1) => (S.inv[k] || 0) >= n;
 function give(k, n = 1, quiet) { S.inv[k] = (S.inv[k] || 0) + n; if (!quiet) { const c = ITEM[k].key ? card(k) : card('food', k); if (!c) note(k, ITEM[k].n + (S.inv[k] > 1 ? ' ×' + S.inv[k] : '')); Snd.play('pick'); } }
@@ -34,7 +34,7 @@ const SC = 100, sgrid = new Map();
 })();
 const outCircle = (e, r, x, y, R) => { const dx = e.x - x, dy = e.y - y, d = hyp(dx, dy), m = r + R; if (d < m) { if (d < .01) { e.y += m; return true; } e.x += dx / d * (m - d); e.y += dy / d * (m - d); return true; } return false; };
 const outBox = (e, r, x0, y0, x1, y1) => { const nx = clamp(e.x, x0, x1), ny = clamp(e.y, y0, y1), dx = e.x - nx, dy = e.y - ny; if (dx || dy) { const d = hyp(dx, dy); if (d < r) { e.x = nx + dx / d * r; e.y = ny + dy / d * r; return true; } return false; } const l = e.x - x0, rr = x1 - e.x, u = e.y - y0, dn = y1 - e.y, m = Math.min(l, rr, u, dn); if (m === l) e.x = x0 - r; else if (m === rr) e.x = x1 + r; else if (m === u) e.y = y0 - r; else e.y = y1 + r; return true; };
-const door = { x: 7736, y: 352 }, block = { x: 3060, y: 1195 }, cage = { x: 1465, y: 4640 };
+const door = { x: 7736, y: 352 }, block = { x: POND.x, y: POND.y + 4, i: 0, j: 0, vx: 0, vy: 0 }, cage = { x: 1465, y: 4640 };
 function pushOut(e, r) {
   let hit = false; const a = sgrid.get((e.x / SC | 0) * 1000 + (e.y / SC | 0));
   if (a) for (const o of a) { if (o.p.gone) continue; if (o.c) hit = outCircle(e, r, o.p.x, o.p.y, o.p.r) || hit; else hit = outBox(e, r, ...o.b) || hit; }
@@ -42,9 +42,9 @@ function pushOut(e, r) {
   for (const l of LAMPS) hit = outCircle(e, r, l.x, l.y - 2, l.big ? 19 : 11) || hit;
   for (const f of FIRES) hit = outCircle(e, r, f.x, f.y, 14) || hit;
   for (const c of CHESTS) hit = outBox(e, r, c.x - 19, c.y - 16, c.x + 19, c.y) || hit;
-  if (!S.done.cavebrz) hit = outBox(e, r, door.x - 50, door.y - 26, door.x + 50, door.y) || hit;
+  if (!doorOpen()) hit = outBox(e, r, door.x - 50, door.y - 26, door.x + 50, door.y) || hit;
   if (!S.done.ice) hit = outCircle(e, r, block.x, block.y - 4, 26) || hit;
-  hit = outCircle(e, r, cage.x, cage.y - 4, 20) || hit;
+  hit = outCircle(e, r, cage.x, cage.y - 4, 20) || hit; hit = puzzleWalls(e, r) || hit;
   for (const m of MIST) if (!S.done[m.id] && e === hero && outCircle(e, r, m.x, m.y, m.r)) { hit = true; hint('mist', 'The mist just pushes me back.'); if (Math.random() < .06) burst(e.x, e.y - 20, 3, 'mist'); }
   return hit;
 }
@@ -116,13 +116,13 @@ const heal = n => { S.hp = Math.min(S.max, S.hp + n); refreshHud(); };
 
 /* ---------- fire, frost, wind ---------- */
 function lightLamp(l) {
-  if (S.done[l.id]) return; S.done[l.id] = 1; Snd.play('fire'); burst(l.x, l.y - 30, 12, 'spark', '#ffb14d'); ring(l.x, l.y - 30, '#ffe08a', 90);
+  if (S.done[l.id] || sealed(l)) return; S.done[l.id] = 1; Snd.play('fire'); burst(l.x, l.y - 30, 12, 'spark', '#ffb14d'); ring(l.x, l.y - 30, '#ffe08a', 90);
   const L = STORY.lamp[l.id]; if (L) L(); if (l.id.startsWith('brz')) { const n = LAMPS.filter(q => q.id.startsWith('brz') && S.done[q.id]).length; if (n === 3) { S.done.cage = 1; Snd.play('secret'); burst(cage.x, cage.y - 20, 16, 'spark'); shake(4); } }
 }
 function ignite(x, y, r) {
   let did = false; for (const v of VINES) if (!S.done[v.id] && !v.burn && Math.abs(v.x - x) < v.w / 2 + r && Math.abs(v.y - 14 - y) < 26 + r) { v.burn = 1.3; Snd.play('fire'); did = true; }
-  for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - x, l.y - 12 - y) < r + 26) { lightLamp(l); did = true; }
-  if (!S.done.ice && hyp(block.x - x, block.y - 20 - y) < r + 32) { S.done.ice = 1; Snd.play('frost'); burst(block.x, block.y - 24, 18, 'drop', '#d5f2ff'); did = true; }
+  for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - x, l.y - 12 - y) < r + 26) { if (sealed(l)) hint('seal', 'Shut tight. Even fire can\'t get in.'); else lightLamp(l); did = true; }
+  if (!S.done.ice && hyp(block.x - x, block.y - 20 - y) < r + 32) { meltIce(); did = true; }
   for (const p of [...propsIn(x - r - 20, y - r - 10, x + r + 20, y + r + 30)]) if (hyp(p.x - x, p.y - 8 - y) < r + 12) { if (p.k === 'leafpile' || KIND[p.k].cut) { burst(p.x, p.y - 8, 6, 'spark', '#ff9a4a'); burst(p.x, p.y - 8, 2, 'puff', '#8a8496'); removeProp(p); did = true; } }
   for (const q of PIPS) if (q.h === 'leaf' && !S.done[q.id] && hyp(q.x - x, q.y - y) < r + 26) foundPip(q);
   for (const f of foes) if (!f.out && hyp(f.x - x, f.y - 14 - y) < r + 20) hitFoe(f, 1, x, y);
@@ -131,7 +131,7 @@ function ignite(x, y, r) {
 function clearMist(m) { S.done[m.id] = 1; Snd.play('gust'); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; part('puff', m.x + Math.cos(a) * m.r * .6, m.y + Math.sin(a) * m.r * .5, { vx: Math.cos(a) * 120, vy: Math.sin(a) * 80, life: 1.6, s: 44, c: '#eef2ff' }); } }
 /* turn to face whatever you obviously meant to use the tool on */
 function aimHelp(k) {
-  const list = k === 'ember' ? [...LAMPS.filter(l => !S.done[l.id]).map(l => [l.x, l.y + 4, 230]), ...VINES.filter(v => !S.done[v.id] && !v.burn).map(v => [v.x, v.y, 230]), ...(S.done.ice ? [] : [[block.x, block.y, 230]])] : k === 'gust' ? MIST.filter(m => !S.done[m.id]).map(m => [m.x, m.y, m.r + 150]) : [];
+  const list = k === 'ember' ? [...LAMPS.filter(l => !S.done[l.id] && !sealed(l)).map(l => [l.x, l.y + 4, 230]), ...VINES.filter(v => !S.done[v.id] && !v.burn).map(v => [v.x, v.y, 230]), ...(S.done.ice ? [] : [[block.x, block.y, 230]])] : k === 'gust' ? MIST.filter(m => !S.done[m.id]).map(m => [m.x, m.y, m.r + 150]) : [];
   let best = null, bs = 1e9; for (const [x, y, r] of list) { const d = hyp(x - hero.x, y - hero.y), a = Math.atan2(y - hero.y, x - hero.x), off = Math.abs(Math.atan2(Math.sin(a - hero.ang), Math.cos(a - hero.ang))); if (d < r && off < 1.7 && d + off * 60 < bs) { bs = d + off * 60; best = a; } }
   if (best != null) hero.ang = best;
 }
@@ -158,7 +158,8 @@ function swing() { if (hero.swing != null || !S.f.stick) return; hero.swing = 0;
 function hitArc() {
   const c = Math.cos(hero.ang), s = Math.sin(hero.ang), hx = hero.x + c * 26, hy = hero.y - 6 + s * 24, R = 34; let hitSomething = false;
   for (const f of fires()) if (hyp(f.x - hero.x, f.y - hero.y) < 74) { if (!hero.lit) { Snd.play('fire'); burst(hx, hy, 6, 'spark', '#ffb14d'); } hero.lit = 50; } for (const l of LAMPS) if (S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 40) hero.lit = 50;
-  if (hero.lit > 0) ignite(hx, hy, 16); else { for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 44) hint('lamp', 'Stone cold.'); if (!S.done.ice && hyp(block.x - hx, block.y - 12 - hy) < 50) hint('ice', 'Frozen solid.'); if (!S.done.cage && hyp(cage.x - hx, cage.y - 10 - hy) < 44) hint('cage', 'Locked tight.'); }
+  if (hero.lit > 0) ignite(hx, hy, 16); else { for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 44) hint('lamp', sealed(l) ? 'Shut tight.' : 'Stone cold.'); if (!S.done.cage && hyp(cage.x - hx, cage.y - 10 - hy) < 44) hint('cage', 'Locked tight.'); }
+  if (puzzleHit(hx, hy)) hitSomething = true;
   for (const v of VINES) if (!S.done[v.id] && Math.abs(v.x - hx) < v.w / 2 + 24 && Math.abs(v.y - 14 - hy) < 44) { hitSomething = true; if (v.k === 'vine') { v.hp = (v.hp || 3) - 1; v.shake = 1; Snd.play('cut'); burst(hx, hy - 10, 8, 'leaf'); if (v.hp <= 0) { S.done[v.id] = 1; burst(v.x, v.y - 20, 22, 'leaf'); Snd.play('secret'); } } else if (!v.burn) { hint('bramble', 'Ow! Too thorny to whack.'); v.shake = 1; Snd.play('thud'); burst(hx, hy - 6, 4, 'bit', '#9c5c74'); } }
   for (const p of [...propsIn(hx - 70, hy - 60, hx + 70, hy + 70)]) {
     const m = KIND[p.k], d = hyp(p.x - hx, p.y - 6 - hy); if (d > R + Math.max(p.r, 8)) continue;
@@ -207,7 +208,7 @@ function findTarget() {
   if (!S.done.nanapple) c(1546, 2985, 38, 'hand', () => { S.done.nanapple = 1; give('roast'); if (!S.met.nan) { S.f.swiped = 1; tale('swipe', 'You swiped a baked apple from beside a stranger\'s fire. It was still warm. She noticed.'); S.cheek++; } }, 0, { h: 34, l: 'Baked apple', v: 'Take' });
   if (S.done.cage && !S.tools.includes('ember')) c(cage.x, cage.y, 50, 'hand', () => { gainTool('ember'); STORY.gotEmber(); }, -10, { h: 60, l: 'Ember lantern', v: 'Take' });
   if (S.done.ice && !S.tools.includes('frost')) c(block.x, block.y, 48, 'hand', () => { gainTool('frost'); STORY.gotFrost(); }, -10, { h: 40, l: 'Frost chime', v: 'Take' });
-  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id]) c(l.x, l.y, 56, 'torch', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52, l: l.big ? 'Old lamp' : 'Stone bowl', v: 'Light it' });
+  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id] && !sealed(l)) c(l.x, l.y, 56, 'torch', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52, l: l.big ? 'Old lamp' : 'Stone bowl', v: 'Light it' });
   if (!S.done.egg) c(EGG.x, EGG.y, 44, 'hand', () => STORY.takeEgg(), -4, { h: 34, l: 'Gerald\'s egg', v: 'Grab it' });
   for (const p of propsIn(hx - 70, hy - 60, hx + 70, hy + 90)) {
     const m = KIND[p.k]; if (m.pick && !p.used) c(p.x, p.y, m.brush ? 36 : 32, 'hand', () => { p.used = 1; Snd.play('rustle'); give(m.pick, m.pick === 'berry' ? 2 : 1); if (p.k === 'berrybush') p.k = 'berrybare'; else removeProp(p); }, 8, { h: 34, l: ITEM[m.pick].n });
@@ -222,7 +223,7 @@ function action() {
   if (busy || mode !== 'play') return; if (hero.swim) return; const t = findTarget(); if (t) { t.fn(); return; } if (S.f.stick) swing();
 }
 function pet(q) { hero.face = 0; burst(q.x, q.y - 16, 5, 'heart'); q.happy = 2; Snd.play(q.k === 'dog' ? 'woof' : 'talk', 1.7); if (q.k === 'dog') { S.f.pets = (S.f.pets || 0) + 1; bark(q, ['Woof!', '(wag wag wag)', 'Boof.', '(best day ever)'][S.f.pets % 4]); if (S.f.pets === 3) { S.f.dog = 1; q.follow = 1; tale('dog', 'You petted Biscuit three times. Biscuit has decided you are his now.'); S.kind++; } } else { S.f.cats = (S.f.cats || 0) + 1; bark(q, ['Prrrp.', '(slow blink)', 'Mrow.', '(allows it)'][S.f.cats % 4]); } }
-function openChest(q) { S.done[q.id] = 1; Snd.play('secret'); burst(q.x, q.y - 18, 12, 'spark'); for (const k in q.give) if (k === 'coins') pay(q.give[k]); else give(k, q.give[k]); }
+function openChest(q) { if (locked(q)) { q.shake = 1; Snd.play('no'); bark(hero, 'Locked tight.', 1.6); return; } S.done[q.id] = 1; Snd.play('secret'); burst(q.x, q.y - 18, 12, 'spark'); for (const k in q.give) if (k === 'coins') pay(q.give[k]); else give(k, q.give[k]); }
 const maxSta = () => 100 + (S.f.puff || 0) * 30;
 function eat(k) {
   const it = ITEM[k]; if (!it.heal && !it.warm && !it.eat) return; take(k); Snd.play('eat'); heal(it.heal || 0); if (it.warm) S.warm = Math.max(S.warm, it.warm); if (it.puff) S.sta = maxSta(); hero.tired = false; if (it.eat) bark(hero, it.eat, 3);
@@ -274,6 +275,7 @@ function update(dt) {
   for (let i = parts.length; i--;) { const q = parts[i]; q.t += dt; if (q.t > q.life) { parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (q.k === 'leaf' || q.k === 'bit') { q.vz -= 260 * dt; if (q.z < 0) q.z = 0; } }
   if (pipShow && (pipShow.t -= dt) <= 0) { burst(pipShow.x, pipShow.y - 8, 6, 'leaf'); pipShow = null; }
   for (const q of PIPS) if (q.h === 'flower' && !S.done[q.id]) { const st = q.st || 0, pos = st ? q.hops[st - 1] : [q.x, q.y]; if (hyp(pos[0] - hero.x, pos[1] - hero.y) < 24) { burst(pos[0], pos[1] - 10, 8, 'spark', '#ffb3cd'); Snd.play('button'); if (st >= q.hops.length) { q.x = pos[0]; q.y = pos[1]; foundPip(q); } else q.st = st + 1; } }
+  if (mode === 'play') updatePuzzles(dt);
   updateNpcs(dt); updateCrits(dt); updateFoes(dt); ambient(dt);
   saveT += dt; if (saveT > 5 && mode === 'play' && !busy) { saveT = 0; save(); }
 }
