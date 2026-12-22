@@ -5,7 +5,7 @@ const $ = id => document.getElementById(id);
 const CALM = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fresh = () => ({
   v: 1, name: '', x: CAVE.start[0], y: CAVE.start[1], hp: 6, max: 6, sta: 100, coins: 0, inv: {}, tools: [], tool: 0, f: {}, done: {}, seen: {}, met: {},
-  tale: [], rum: {}, pips: 0, time: .33, kind: 0, cheek: 0, bold: 0, fire: null, play: 0, warm: 0,
+  tale: [], rum: {}, pips: 0, track: '', time: .33, kind: 0, cheek: 0, bold: 0, fire: null, play: 0, warm: 0,
 });
 let S = fresh();
 const hero = { x: S.x, y: S.y, vx: 0, vy: 0, kx: 0, ky: 0, dir: 0, ang: Math.PI / 2, ph: 0, walk: 0, swing: null, hit: 0, swim: false, lit: 0, inv: 0, tired: false, rest: 0, cool: 0, land: [S.x, S.y], landT: 0, cold: 0, stepT: 0 };
@@ -21,10 +21,10 @@ const ITEM = {
 const TOOL = { ember: { n: 'Ember lantern', d: 'Throws fire. Lights lamps, burns brambles, melts ice.' }, frost: { n: 'Frost chime', d: 'Freezes water so you can walk on it. Also Grumbles.' }, gust: { n: 'Gust fan', d: 'One flap, one gale. Mist hates it.' } };
 const fires = () => S.f.friend ? FIRES : FIRES.filter(f => !f.camp); // the Grumbles don't have a fire until you help them
 const has = (k, n = 1) => (S.inv[k] || 0) >= n;
-function give(k, n = 1, quiet) { S.inv[k] = (S.inv[k] || 0) + n; if (!quiet) { note(k, ITEM[k].n + (S.inv[k] > 1 ? ' ×' + S.inv[k] : '')); Snd.play('pick'); } }
+function give(k, n = 1, quiet) { S.inv[k] = (S.inv[k] || 0) + n; if (!quiet) { const c = ITEM[k].key ? card(k) : card('food', k); if (!c) note(k, ITEM[k].n + (S.inv[k] > 1 ? ' ×' + S.inv[k] : '')); Snd.play('pick'); } }
 function take(k, n = 1) { S.inv[k] = Math.max(0, (S.inv[k] || 0) - n); if (!S.inv[k]) delete S.inv[k]; }
-function pay(n) { S.coins = Math.max(0, S.coins + n); if (n > 0) { note('coins', n + ' buttons'); Snd.play('button'); } }
-function gainTool(k) { if (S.tools.includes(k)) return; S.tools.push(k); S.tool = S.tools.length - 1; note(k, TOOL[k].n); Snd.play('big'); refreshPads(); }
+function pay(n) { S.coins = Math.max(0, S.coins + n); if (n > 0) { if (!card('coins')) note('coins', n + (n === 1 ? ' coin' : ' coins')); Snd.play('button'); } }
+function gainTool(k) { if (S.tools.includes(k)) return; S.tools.push(k); S.tool = S.tools.length - 1; card(k); if (S.tools.length === 2) card('swap', S.tools[0]); Snd.play('big'); refreshPads(); }
 
 /* ---------- solid things ---------- */
 const SC = 100, sgrid = new Map();
@@ -45,7 +45,7 @@ function pushOut(e, r) {
   if (!S.done.cavebrz) hit = outBox(e, r, door.x - 50, door.y - 26, door.x + 50, door.y) || hit;
   if (!S.done.ice) hit = outCircle(e, r, block.x, block.y - 4, 26) || hit;
   hit = outCircle(e, r, cage.x, cage.y - 4, 20) || hit;
-  for (const m of MIST) if (!S.done[m.id] && e === hero && outCircle(e, r, m.x, m.y, m.r)) { hit = true; if (Math.random() < .06) burst(e.x, e.y - 20, 3, 'mist'); }
+  for (const m of MIST) if (!S.done[m.id] && e === hero && outCircle(e, r, m.x, m.y, m.r)) { hit = true; hint('mist', S.tools.includes('gust') ? 'My Gust fan could shift this mist!' : 'I can\'t get through this mist. I need a big wind.'); if (Math.random() < .06) burst(e.x, e.y - 20, 3, 'mist'); }
   return hit;
 }
 const ice = [];
@@ -129,8 +129,14 @@ function ignite(x, y, r) {
   return did;
 }
 function clearMist(m) { S.done[m.id] = 1; Snd.play('gust'); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; part('puff', m.x + Math.cos(a) * m.r * .6, m.y + Math.sin(a) * m.r * .5, { vx: Math.cos(a) * 120, vy: Math.sin(a) * 80, life: 1.6, s: 44, c: '#eef2ff' }); } }
+/* turn to face whatever you obviously meant to use the tool on */
+function aimHelp(k) {
+  const list = k === 'ember' ? [...LAMPS.filter(l => !S.done[l.id]).map(l => [l.x, l.y + 4, 230]), ...VINES.filter(v => !S.done[v.id] && !v.burn).map(v => [v.x, v.y, 230]), ...(S.done.ice ? [] : [[block.x, block.y, 230]])] : k === 'gust' ? MIST.filter(m => !S.done[m.id]).map(m => [m.x, m.y, m.r + 150]) : [];
+  let best = null, bs = 1e9; for (const [x, y, r] of list) { const d = hyp(x - hero.x, y - hero.y), a = Math.atan2(y - hero.y, x - hero.x), off = Math.abs(Math.atan2(Math.sin(a - hero.ang), Math.cos(a - hero.ang))); if (d < r && off < 1.7 && d + off * 60 < bs) { bs = d + off * 60; best = a; } }
+  if (best != null) hero.ang = best;
+}
 function useTool() {
-  if (busy || mode !== 'play' || !S.tools.length || hero.cool > 0 || hero.swim) return; const k = S.tools[S.tool], c = Math.cos(hero.ang), s = Math.sin(hero.ang);
+  if (busy || mode !== 'play' || !S.tools.length || hero.cool > 0 || hero.swim) return; aimHelp(S.tools[S.tool]); const k = S.tools[S.tool], c = Math.cos(hero.ang), s = Math.sin(hero.ang);
   if (S.sta < 14 || hero.tired) { bark(hero, 'Puff... puff...', 1.2); return; } S.sta -= 14; hero.rest = .5; hero.cool = .5; hero.swing = 0; hero.hit = 9;
   if (k === 'ember') { shots.push({ x: hero.x + c * 18, y: hero.y - 16 + s * 12, vx: c * 330, vy: s * 330, t: .75 }); Snd.play('fire'); }
   if (k === 'frost') {
@@ -152,8 +158,8 @@ function swing() { if (hero.swing != null || !S.f.stick) return; hero.swing = 0;
 function hitArc() {
   const c = Math.cos(hero.ang), s = Math.sin(hero.ang), hx = hero.x + c * 26, hy = hero.y - 6 + s * 24, R = 34; let hitSomething = false;
   for (const f of fires()) if (hyp(f.x - hero.x, f.y - hero.y) < 74) { if (!hero.lit) { Snd.play('fire'); burst(hx, hy, 6, 'spark', '#ffb14d'); } hero.lit = 50; } for (const l of LAMPS) if (S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 40) hero.lit = 50;
-  if (hero.lit > 0) ignite(hx, hy, 16);
-  for (const v of VINES) if (!S.done[v.id] && Math.abs(v.x - hx) < v.w / 2 + 24 && Math.abs(v.y - 14 - hy) < 44) { hitSomething = true; if (v.k === 'vine') { v.hp = (v.hp || 3) - 1; v.shake = 1; Snd.play('cut'); burst(hx, hy - 10, 8, 'leaf'); if (v.hp <= 0) { S.done[v.id] = 1; burst(v.x, v.y - 20, 22, 'leaf'); Snd.play('secret'); } } else if (!v.burn) { v.shake = 1; Snd.play('thud'); burst(hx, hy - 6, 4, 'bit', '#9c5c74'); } }
+  if (hero.lit > 0) ignite(hx, hy, 16); else { for (const l of LAMPS) if (!S.done[l.id] && hyp(l.x - hx, l.y - 10 - hy) < 44) hint('lamp', S.tools.includes('ember') ? 'My Ember lantern could light this.' : 'It needs lighting. I need a burning stick.'); if (!S.done.ice && hyp(block.x - hx, block.y - 12 - hy) < 50) hint('ice', 'Frozen solid. Fire would melt it.'); if (!S.done.cage && hyp(cage.x - hx, cage.y - 10 - hy) < 44) hint('cage', 'Locked. I bet those three stone bowls open it.'); }
+  for (const v of VINES) if (!S.done[v.id] && Math.abs(v.x - hx) < v.w / 2 + 24 && Math.abs(v.y - 14 - hy) < 44) { hitSomething = true; if (v.k === 'vine') { v.hp = (v.hp || 3) - 1; v.shake = 1; Snd.play('cut'); burst(hx, hy - 10, 8, 'leaf'); if (v.hp <= 0) { S.done[v.id] = 1; burst(v.x, v.y - 20, 22, 'leaf'); Snd.play('secret'); } } else if (!v.burn) { hint('bramble', S.tools.includes('ember') ? 'Too thorny to whack. My Ember lantern would burn it!' : 'Too thorny to whack. Fire would burn it, though.'); v.shake = 1; Snd.play('thud'); burst(hx, hy - 6, 4, 'bit', '#9c5c74'); } }
   for (const p of [...propsIn(hx - 70, hy - 60, hx + 70, hy + 70)]) {
     const m = KIND[p.k], d = hyp(p.x - hx, p.y - 6 - hy); if (d > R + Math.max(p.r, 8)) continue;
     if (m.cut) { burst(p.x, p.y - 10, 5, 'leaf', p.k === 'wheat' ? '#ffdc76' : null); Snd.play('cut'); if (m.drop) drop(m.drop, p.x, p.y); else if (Math.random() < .07) drop('coins', p.x, p.y, 1); else if (Math.random() < .015) drop('apple', p.x, p.y); removeProp(p); }
@@ -181,7 +187,7 @@ const kiteTree = (() => { let t; return () => t || (t = P.filter(p => p.k === 'a
 /* ---------- Pipkins ---------- */
 let pipShow = null;
 function foundPip(q) {
-  if (S.done[q.id]) return; S.done[q.id] = 1; S.pips++; Snd.play('secret'); burst(q.x, q.y - 10, 14, 'spark'); burst(q.x, q.y - 6, 8, 'leaf'); pipShow = { x: q.x, y: q.y, t: 4 }; bark(pipShow, STORY.pip[(S.pips - 1) % STORY.pip.length], 3.4); note('pip', `Pipkin ${S.pips} of ${PIPS.length}`);
+  if (S.done[q.id]) return; S.done[q.id] = 1; S.pips++; Snd.play('secret'); burst(q.x, q.y - 10, 14, 'spark'); burst(q.x, q.y - 6, 8, 'leaf'); pipShow = { x: q.x, y: q.y, t: 4 }; bark(pipShow, STORY.pip[(S.pips - 1) % STORY.pip.length], 3.4); if (!card('pip')) note('pip', `Pipkin ${S.pips} of ${PIPS.length}`);
   if (S.pips === 1) tale('pip1', 'You found a Pipkin, a tiny seed-person who takes hide and seek very seriously.'); if (S.pips % 4 === 0) setTimeout(() => talkTo('pipkins'), 1900);
 }
 
@@ -189,25 +195,25 @@ function foundPip(q) {
 function findTarget() {
   let best = null, bd = 1e9; const hx = hero.x + Math.cos(hero.ang) * 10, hy = hero.y + Math.sin(hero.ang) * 10;
   const c = (x, y, r, icon, fn, bias = 0, o) => { const d = hyp(x - hx, y - hy); if (d < r && d + bias < bd) { bd = d + bias; best = Object.assign({ x, y, icon, fn }, o); } };
-  for (const n of npcs) if (!n.mute && Math.abs(n.x - hx) < 80 && TALK[n.id] && !(n.id === 'chief' && S.f.fight && !S.f.friend)) c(n.x, n.y, 58, 'chat', () => talkTo(n.id), -12, { n, h: 66 });
-  c(bigGoose.x, bigGoose.y - 10, 108, 'chat', () => talkTo('goose'), 30, { h: 140 });
-  for (const q of crits) if (q.k === 'dog' || q.k === 'cat') c(q.x, q.y, 40, 'paw', () => pet(q), q.follow ? 26 : 0, { h: 34 });
-  for (const q of foes) if (q.smidge && q.friend) c(q.x, q.y, 44, 'chat', () => talkTo('smidge'), 0, { h: 44 });
-  for (const q of CHESTS) if (!S.done[q.id]) c(q.x, q.y + 6, 44, 'hand', () => openChest(q), -6, { h: 44 });
-  for (const q of SIGNS) c(q.x, q.y + 8, 42, 'eye', () => read(q.t), 6, { h: 52 });
-  for (const q of fires()) if (!q.cave) c(q.x, q.y, 48, 'pot', () => campfire(q), 4, { h: 40 });
-  for (const q of PIPS) if (q.h === 'rock' && !S.done[q.id]) c(q.x, q.y, 38, 'hand', () => { S.f.lifts = 1; foundPip(q); }, 0, { h: 36 });
-  if (!S.f.stick) c(7335, 895, 46, 'hand', () => { S.f.stick = 1; note('stick', 'A good stick'); Snd.play('pick'); refreshPads(); }, 0, { h: 30 });
-  if (!S.done.nanapple) c(1546, 2985, 38, 'hand', () => { S.done.nanapple = 1; give('roast'); if (!S.met.nan) { S.f.swiped = 1; tale('swipe', 'You swiped a baked apple from beside a stranger\'s fire. It was still warm. She noticed.'); S.cheek++; } }, 0, { h: 34 });
-  if (S.done.cage && !S.tools.includes('ember')) c(cage.x, cage.y, 50, 'hand', () => { gainTool('ember'); STORY.gotEmber(); }, -10, { h: 60 });
-  if (S.done.ice && !S.tools.includes('frost')) c(block.x, block.y, 48, 'hand', () => { gainTool('frost'); STORY.gotFrost(); }, -10, { h: 40 });
-  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id]) c(l.x, l.y, 56, 'ember', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52 });
-  if (!S.done.egg) c(EGG.x, EGG.y, 44, 'hand', () => STORY.takeEgg(), -4, { h: 34 });
+  for (const n of npcs) if (!n.mute && Math.abs(n.x - hx) < 80 && TALK[n.id] && !(n.id === 'chief' && S.f.fight && !S.f.friend)) c(n.x, n.y, 58, 'chat', () => talkTo(n.id), -12, { n, h: 66, l: NAMES[n.id] });
+  c(bigGoose.x, bigGoose.y - 10, 108, 'chat', () => talkTo('goose'), 30, { h: 140, l: 'Gerald the goose' });
+  for (const q of crits) if (q.k === 'dog' || q.k === 'cat') c(q.x, q.y, 40, 'paw', () => pet(q), q.follow ? 26 : 0, { h: 34, l: q.k === 'dog' ? 'Biscuit' : 'Cat' });
+  for (const q of foes) if (q.smidge && q.friend) c(q.x, q.y, 44, 'chat', () => talkTo('smidge'), 0, { h: 44, l: 'Smidge' });
+  for (const q of CHESTS) if (!S.done[q.id]) c(q.x, q.y + 6, 44, 'hand', () => openChest(q), -6, { h: 44, l: 'Treasure chest', v: 'Open' });
+  for (const q of SIGNS) c(q.x, q.y + 8, 42, 'eye', () => read(q.t), 6, { h: 52, l: 'Sign', v: 'Read' });
+  for (const q of fires()) if (!q.cave) c(q.x, q.y, 48, 'pot', () => campfire(q), 4, { h: 40, l: 'Campfire' });
+  for (const q of PIPS) if (q.h === 'rock' && !S.done[q.id]) c(q.x, q.y, 38, 'hand', () => { S.f.lifts = 1; foundPip(q); }, 0, { h: 36, l: 'Odd little stone', v: 'Lift' });
+  if (!S.f.stick) c(7335, 895, 46, 'hand', () => { S.f.stick = 1; card('stick'); Snd.play('pick'); refreshPads(); }, 0, { h: 30, l: 'Stick' });
+  if (!S.done.nanapple) c(1546, 2985, 38, 'hand', () => { S.done.nanapple = 1; give('roast'); if (!S.met.nan) { S.f.swiped = 1; tale('swipe', 'You swiped a baked apple from beside a stranger\'s fire. It was still warm. She noticed.'); S.cheek++; } }, 0, { h: 34, l: 'Baked apple', v: 'Take' });
+  if (S.done.cage && !S.tools.includes('ember')) c(cage.x, cage.y, 50, 'hand', () => { gainTool('ember'); STORY.gotEmber(); }, -10, { h: 60, l: 'Ember lantern', v: 'Take' });
+  if (S.done.ice && !S.tools.includes('frost')) c(block.x, block.y, 48, 'hand', () => { gainTool('frost'); STORY.gotFrost(); }, -10, { h: 40, l: 'Frost chime', v: 'Take' });
+  if (hero.lit > 0) for (const l of LAMPS) if (!S.done[l.id]) c(l.x, l.y, 56, 'ember', () => { hero.ang = Math.atan2(l.y - 12 - hero.y, l.x - hero.x); swing(); }, -40, { h: l.big ? 96 : 52, l: l.big ? 'Old lamp' : 'Stone bowl' });
+  if (!S.done.egg) c(EGG.x, EGG.y, 44, 'hand', () => STORY.takeEgg(), -4, { h: 34, l: 'Gerald\'s egg', v: 'Grab it' });
   for (const p of propsIn(hx - 70, hy - 60, hx + 70, hy + 90)) {
-    const m = KIND[p.k]; if (m.pick && !p.used) c(p.x, p.y, m.brush ? 36 : 32, 'hand', () => { p.used = 1; Snd.play('rustle'); give(m.pick, m.pick === 'berry' ? 2 : 1); if (p.k === 'berrybush') p.k = 'berrybare'; else removeProp(p); }, 8, { h: 34 });
-    else if (p.k === 'tower') c(p.x, p.y + 10, 46, 'climb', () => STORY.tower(), 0, { h: 60 }); else if (p.k === 'notice') c(p.x, p.y + 8, 46, 'eye', () => read(STORY.notice(p)), 4, { h: 62 }); else if (p.k === 'well') c(p.x, p.y, 62, 'eye', () => talkTo('well'), 10, { h: 90 });
-    else if (p.k === 'chapel' && S.f.bell) c(p.x + 61, p.y + 6, 40, 'bell', () => STORY.ring(), 0, { h: 60 }); else if (p.k === 'beehive' && !p.used) c(p.x, p.y, 40, 'hand', () => useHive(p), 0, { h: 52 }); else if (p.k === 'scarecrow') c(p.x, p.y, 40, 'chat', () => talkTo('scarecrow'), 10, { h: 90 });
-    else if (p.k === 'bench') c(p.x, p.y + 10, 34, 'hand', () => { bark(hero, STORY.sit[Math.random() * STORY.sit.length | 0], 3); heal(1); S.sta = maxSta(); }, 14, { h: 40 }); else if (p.k === 'statue') c(p.x, p.y + 4, 44, 'eye', () => read(STORY.statue(p)), 10, { h: 90 });
+    const m = KIND[p.k]; if (m.pick && !p.used) c(p.x, p.y, m.brush ? 36 : 32, 'hand', () => { p.used = 1; Snd.play('rustle'); give(m.pick, m.pick === 'berry' ? 2 : 1); if (p.k === 'berrybush') p.k = 'berrybare'; else removeProp(p); }, 8, { h: 34, l: ITEM[m.pick].n });
+    else if (p.k === 'tower') c(p.x, p.y + 10, 46, 'climb', () => STORY.tower(), 0, { h: 60, l: 'Lookout tower' }); else if (p.k === 'notice') c(p.x, p.y + 8, 46, 'eye', () => read(STORY.notice(p)), 4, { h: 62, l: 'Notice board', v: 'Read' }); else if (p.k === 'well') c(p.x, p.y, 62, 'eye', () => talkTo('well'), 10, { h: 90, l: 'Well' });
+    else if (p.k === 'chapel' && S.f.bell) c(p.x + 61, p.y + 6, 40, 'bell', () => STORY.ring(), 0, { h: 60, l: 'Bell rope' }); else if (p.k === 'beehive' && !p.used) c(p.x, p.y, 40, 'hand', () => useHive(p), 0, { h: 52, l: 'Beehive', v: 'Take honey' }); else if (p.k === 'scarecrow') c(p.x, p.y, 40, 'chat', () => talkTo('scarecrow'), 10, { h: 90, l: 'Scarecrow' });
+    else if (p.k === 'bench') c(p.x, p.y + 10, 34, 'hand', () => { bark(hero, STORY.sit[Math.random() * STORY.sit.length | 0], 3); heal(1); S.sta = maxSta(); }, 14, { h: 40, l: 'Bench', v: 'Sit' }); else if (p.k === 'statue') c(p.x, p.y + 4, 44, 'eye', () => read(STORY.statue(p)), 10, { h: 90, l: 'Statue' });
   }
   return best;
 }
@@ -257,7 +263,7 @@ function update(dt) {
   if (hero.lit > 0) { hero.lit -= dt; if (Math.random() < dt * 14) part('spark', hero.x + (hero.dir === 1 ? -14 : 14), hero.y - 40, { vz: 30, z: 6, life: .5, s: 2.6, c: '#ffb14d' }); if (hero.lit <= 0) { hero.lit = 0; Snd.play('no'); burst(hero.x + 12, hero.y - 40, 4, 'puff', '#8a8496'); } }
   if (hero.swing != null) { hero.swing += dt / .28; if (hero.swing > .3 && !hero.hit) { hero.hit = 1; hitArc(); } if (hero.swing >= 1) hero.swing = null; }
   /* cold */
-  if (region === 'snow' && !warmNow() && !busy && mode === 'play') { hero.cold += dt; if (hero.cold > 8) { hero.cold = 1; S.hp -= 1; refreshHud(); Snd.play('hurt'); bark(hero, ['B-b-b-brrr!', 'I need to get w-warm!', 'My nose has g-gone.'][Math.random() * 3 | 0]); if (S.hp <= 0) faint('You are now mostly icicle.'); } } else hero.cold = Math.max(0, hero.cold - dt * 3);
+  if (region === 'snow' && !warmNow() && !busy && mode === 'play') { hero.cold += dt; if (hero.cold > 1) card('cold', 'frost'); if (hero.cold > 8) { hero.cold = 1; S.hp -= 1; refreshHud(); Snd.play('hurt'); bark(hero, ['B-b-b-brrr!', 'I need to get w-warm!', 'My nose has g-gone.'][Math.random() * 3 | 0]); if (S.hp <= 0) faint('You are now mostly icicle.'); } } else hero.cold = Math.max(0, hero.cold - dt * 3);
   if (!busy && mode === 'play') doors();
   if (mode === 'play' && !busy) { regT -= dt; if (regT < 0) { regT = .5; const b = biomeAt(hero.x, hero.y); if (b !== region) { const first = !S.seen[b]; region = b; Snd.mood = { ledge: 'meadow', lake: 'meadow', orchard: 'farm' }[b] || b; if (b !== 'ledge' || S.f.vista) { S.seen[b] = 1; showRegion(b, first); } } } }
   for (const b of barks) b.t -= dt; for (let i = barks.length; i--;) if (barks[i].t <= 0) barks.splice(i, 1);
@@ -311,7 +317,7 @@ function updateFoes(dt) {
     if (f.out) continue; const d = hyp(f.x - hero.x, f.y - hero.y); if (d > 760) continue; f.friend = !!S.f.friend; f.t -= dt; f.cool -= dt; f.flash = Math.max(0, (f.flash || 0) - dt); if (f.kx || f.ky) { step(f, f.kx * dt, f.ky * dt, 11, false); f.kx *= Math.pow(.008, dt); f.ky *= Math.pow(.008, dt); if (Math.abs(f.kx) + Math.abs(f.ky) < 6) f.kx = f.ky = 0; }
     if (f.frozen > 0) { f.frozen -= dt; continue; } f.walk = 0; if (f.follow) continue; const go = (tx, ty, s) => { const l = hyp(tx - f.x, ty - f.y) || 1; step(f, (tx - f.x) / l * s * dt, (ty - f.y) / l * s * dt, 11, false); f.face = tx > f.x ? 1 : -1; f.walk = 1; };
     f.sleep = f.camp && night && f.st === 'idle' && !f.friend && !S.f.alarm; const see = f.sleep ? 40 : f.camp && !S.f.fight && !S.f.alarm ? (S.f.pass ? 0 : 120) : 165; const mad = !f.friend && !f.smidge && !busy && mode === 'play' && !hero.swim;
-    if (f.st === 'idle') { if (mad && d < see) { f.st = 'spot'; f.t = .5; f.face = hero.x > f.x ? 1 : -1; Snd.play('grumble'); bark(f, '!', .7); if (f.camp) S.f.alarm = 1; } else if (!f.sleep) { if (f.t < 0) { f.t = 2 + Math.random() * 3; const a = Math.random() * TAU; f.gx = f.hx + Math.cos(a) * 44; f.gy = f.hy + Math.sin(a) * 30; } if (f.gx && hyp(f.gx - f.x, f.gy - f.y) > 5) go(f.gx, f.gy, 34); else f.gx = 0; if (f.friend && Math.random() < dt * .05 && d < 200) bark(f, STORY.grum[Math.random() * STORY.grum.length | 0]); } }
+    if (f.st === 'idle') { if (mad && d < see) { f.st = 'spot'; f.t = .5; f.face = hero.x > f.x ? 1 : -1; Snd.play('grumble'); bark(f, '!', .7); card('grumble'); if (f.camp) S.f.alarm = 1; } else if (!f.sleep) { if (f.t < 0) { f.t = 2 + Math.random() * 3; const a = Math.random() * TAU; f.gx = f.hx + Math.cos(a) * 44; f.gy = f.hy + Math.sin(a) * 30; } if (f.gx && hyp(f.gx - f.x, f.gy - f.y) > 5) go(f.gx, f.gy, 34); else f.gx = 0; if (f.friend && Math.random() < dt * .05 && d < 200) bark(f, STORY.grum[Math.random() * STORY.grum.length | 0]); } }
     else if (f.st === 'spot') { if (f.t < 0) f.st = 'chase'; } else if (f.st === 'stun') { if (f.t < 0) f.st = 'chase'; }
     else if (f.st === 'chase') { if (!mad || d > 330 || hyp(f.x - f.hx, f.y - f.hy) > 520) { f.st = 'back'; } else if (d < 46 && f.cool < 0) { f.st = 'wind'; f.t = .42; } else go(hero.x, hero.y, 96); }
     else if (f.st === 'wind') { f.face = hero.x > f.x ? 1 : -1; if (f.t < 0) { f.st = 'lunge'; f.t = .2; const a = Math.atan2(hero.y - f.y, hero.x - f.x); f.lx = Math.cos(a); f.ly = Math.sin(a); Snd.play('swing'); } } else if (f.st === 'lunge') { step(f, f.lx * 260 * dt, f.ly * 260 * dt, 11, false); if (d < 30) hurt(1, f.x, f.y); if (f.t < 0) { f.st = 'chase'; f.cool = 1.1; } }

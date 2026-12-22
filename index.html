@@ -20,7 +20,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 .hud{transition:opacity .3s}.quiet .hud{opacity:0;pointer-events:none}
 #hearts{position:fixed;left:calc(14px + var(--sl));top:calc(12px + var(--st));display:flex;flex-wrap:wrap;gap:2px;width:190px;pointer-events:none}
 #hearts svg{width:29px;height:27px;filter:drop-shadow(0 2px 0 rgba(42,35,71,.35))}
-#coins{position:fixed;left:calc(15px + var(--sl));top:calc(44px + var(--st));display:flex;align-items:center;gap:5px;color:#fff;font-weight:800;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none}
+#coins{position:fixed;left:calc(15px + var(--sl));top:calc(44px + var(--row,0px) + var(--st));display:flex;align-items:center;gap:5px;color:#fff;font-weight:800;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink);pointer-events:none}
 #coins canvas{width:26px;height:26px}
 .top{position:fixed;right:calc(12px + var(--sr));top:calc(12px + var(--st));display:flex;gap:10px}
 .top button{height:46px;padding:5px 15px 0;border-radius:15px;background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);font:800 17px Grandstander,sans-serif;position:relative}
@@ -31,9 +31,17 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 #act{right:calc(24px + var(--sr));bottom:calc(34px + var(--sb));width:92px;height:92px;background:var(--sun)}#act canvas{width:60px;height:60px}
 #tool{right:calc(128px + var(--sr));bottom:calc(22px + var(--sb));width:70px;height:70px;background:#fff}#tool canvas{width:46px;height:46px}
 #swap{right:calc(38px + var(--sr));bottom:calc(142px + var(--sb));width:54px;height:54px;background:#cdeee9}#swap canvas{width:34px;height:34px}
-#region{position:fixed;left:0;right:0;top:calc(max(18%,205px) + var(--st));text-align:center;color:#fff;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 3px 0 var(--ink),0 0 14px rgba(42,35,71,.8);padding:0 20px}
-#region.on{opacity:1}#region h2{font-size:38px}#region p{margin:6px 0 0;font-size:17px}
-#notes{position:fixed;left:calc(12px + var(--sl));top:calc(82px + var(--st));display:grid;gap:7px;justify-items:start;pointer-events:none;max-width:min(300px,76vw)}
+#region{position:fixed;left:0;right:0;top:60%;text-align:center;color:#fff;pointer-events:none;opacity:0;transition:opacity .8s;text-shadow:0 3px 0 var(--ink),0 0 14px rgba(42,35,71,.8);padding:0 20px}
+#region.on{opacity:1}#region.high{top:18%}#region h2{font-size:38px}#region p{margin:6px 0 0;font-size:17px}
+#goal{position:fixed;left:calc(12px + var(--sl));right:calc(12px + var(--sr));top:calc(78px + var(--row,0px) + var(--st));max-width:460px;min-height:56px;display:flex;align-items:center;gap:9px;text-align:left;background:var(--ink);color:#fff;border:3px solid var(--sun);border-radius:17px;padding:7px 13px 7px 8px}
+#goal canvas{width:32px;height:32px;flex:none}#goal b,#goal span span{display:block}#goalt{font-size:17px;line-height:1.2;font-weight:800;color:var(--sun)}#goalh{font-size:14.5px;line-height:1.25;font-weight:700;margin-top:1px}#goal.new{animation:nudge .5s}
+@keyframes nudge{30%{transform:scale(1.05)}60%{transform:scale(.98)}}
+.cap{position:absolute;bottom:-15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:1px 10px;font:800 15px/1.35 Nunito,sans-serif;pointer-events:none}#tool .cap{font-size:14px;padding:0 8px}
+#card{position:fixed;inset:0;background:rgba(42,35,71,.62);display:grid;place-items:center;padding:20px}#cardin{width:100%;max-width:350px;background:#fff;border:4px solid var(--ink);border-radius:26px;box-shadow:0 7px 0 var(--ink);padding:20px 22px 22px;text-align:center;animation:rise .22s}#cardpic{width:108px;height:108px;background:#e7f5f3;border:4px solid var(--ink);border-radius:50%;padding:12px}#card h2{font-size:27px;margin:12px 0 8px}#card p{margin:0 0 18px;font-size:18px;white-space:pre-line}
+.nowgoal,.plan{display:block;width:100%;text-align:left;background:#e7f5f3;border:4px solid var(--ink);border-radius:18px;padding:12px 14px}.nowgoal b,.nowgoal span,.plan b,.plan span{display:block}.nowgoal b,.plan b{font-size:18px;font-weight:800;line-height:1.2}.nowgoal span,.plan span{font-size:15.5px;font-weight:600;margin-top:3px;line-height:1.3}
+.plan{position:relative;margin:0 0 10px;box-shadow:0 4px 0 var(--ink);padding-left:74px;min-height:78px}.plan canvas{position:absolute;left:10px;top:12px;width:52px;height:52px}.plan i{display:inline-block;margin-top:7px;font:800 14px Nunito,sans-serif;background:#fff;border:2px solid var(--ink);border-radius:9px;padding:1px 9px}.plan.on{background:var(--sun)}.plan.small{padding-left:14px;min-height:0}
+.steps{margin:2px 0 18px;padding-left:30px}.steps li{font-size:17px;font-weight:600;margin-bottom:6px}.steps .ok{color:#6d6884;text-decoration:line-through}.steps .cur{font-weight:800}
+#notes{position:fixed;left:calc(12px + var(--sl));top:calc(164px + var(--row,0px) + var(--st));display:grid;gap:7px;justify-items:start;pointer-events:none;max-width:min(300px,76vw)}
 .note{display:flex;align-items:center;gap:7px;background:#fff;border:3px solid var(--ink);border-radius:15px;padding:3px 13px 3px 6px;animation:pop .25s}
 .note canvas{width:30px;height:30px;flex:none}.note.tale{background:var(--ink);color:#fff;border-color:var(--sun);padding:7px 13px}
 @keyframes pop{from{transform:translateX(-22px);opacity:0}}
@@ -52,7 +60,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 #ask button{background:var(--sun);border:3px solid var(--ink);border-radius:13px;padding:0 18px;min-height:48px;font-weight:800}
 #sheet{position:fixed;inset:0;background:rgba(42,35,71,.72);display:flex;flex-direction:column;align-items:center;padding:calc(12px + var(--st)) calc(10px + var(--sr)) calc(12px + var(--sb)) calc(10px + var(--sl))}
 #tabs{display:flex;gap:6px;width:100%;max-width:640px;padding:0 10px}
-#tabs button{flex:1;min-height:48px;padding-top:5px;background:#cdeee9;border:4px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0;font:800 18px Grandstander,sans-serif}#tabs button[aria-selected=true]{background:#fff}#tabs #close{flex:none;width:52px;background:var(--coral);font-size:24px}
+#tabs button{flex:1;min-height:48px;padding-top:5px;background:#cdeee9;border:4px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0;font:800 17px Grandstander,sans-serif}#tabs button[aria-selected=true]{background:#fff}#tabs #close{flex:none;width:52px;background:var(--coral);font-size:24px}
 #page{width:100%;max-width:640px;flex:1;background:#fff;border:4px solid var(--ink);border-radius:20px;overflow-y:auto;padding:16px;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #page h2{font-size:27px;margin:4px 0 10px}#page h3{font-size:20px;margin:22px 0 8px}#page p{margin:0 0 10px;font-size:17px;font-weight:600}
 #mapbox{border:4px solid var(--ink);border-radius:16px;overflow:auto;background:#2f8bb0;max-height:66vh;touch-action:pan-x pan-y}#mapbox canvas{display:block;width:100%}#mapbox.zoom canvas{width:290%}
@@ -65,7 +73,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 #title .go{margin-top:auto;display:grid;gap:13px;justify-items:center}#title .btn{font:800 23px Grandstander,sans-serif;padding:12px 38px 8px;color:var(--ink)}#title .btn.soft{font-size:18px;padding:9px 24px 6px}
 #fade{position:fixed;inset:0;background:#100d22;opacity:0;pointer-events:none;transition:opacity .5s;display:grid;place-items:center;color:#fff;text-align:center;padding:30px;font-size:20px}#fade.on{opacity:1}
 #scene{position:fixed;inset:0;background:#2a2347}#scene canvas{position:absolute;inset:0;width:100%;height:100%}#words{position:absolute;left:0;right:0;bottom:0;padding:70px 24px calc(34px + var(--sb));color:#fff;font-size:20px;line-height:1.42;text-align:center;background:linear-gradient(rgba(42,35,71,0),rgba(42,35,71,.86) 45%);min-height:190px}#words p{max-width:560px;margin:0 auto;white-space:pre-line}
-@media (max-height:480px){#title{padding-top:5vh;padding-bottom:4vh}#title h1{font-size:60px}#title .go{display:flex}#opts{max-height:46vh}#region{top:10%;left:32%}.opt{min-height:44px;padding:6px 16px}#box{min-height:104px}}
+@media (max-height:480px){#title{padding-top:5vh;padding-bottom:4vh}#title h1{font-size:60px}#title .go{display:flex}#opts{max-height:46vh}#region{top:64%;right:200px}#goal{left:calc(214px + var(--sl));right:calc(196px + var(--sr));top:calc(9px + var(--st))}#notes{top:calc(82px + var(--st))}.opt{min-height:44px;padding:6px 16px}#box{min-height:104px}}
 @media (prefers-reduced-motion:reduce){.note,.opt,#more{animation:none}}
 </style>
 </head>
@@ -74,13 +82,15 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 <div id="hearts" class="hud" aria-label="Hearts"></div>
 <div id="coins" class="hud"><canvas width="78" height="78" id="coinpic"></canvas><span id="coinn">0</span></div>
 <div class="top hud"><button id="bmap">Map</button><button id="bbag">Bag</button></div>
+<button id="goal" class="hud"><canvas width="96" height="96" id="goalpic"></canvas><span><b id="goalt"></b><span id="goalh"></span></span></button>
 <div id="notes" aria-live="polite"></div>
 <div id="region"><h2></h2><p></p></div>
 <button id="swap" class="pad hud" hidden aria-label="Swap tool"><canvas width="102" height="102"></canvas></button>
-<button id="tool" class="pad hud" hidden aria-label="Use tool"><canvas width="138" height="138"></canvas></button>
-<button id="act" class="pad hud" hidden aria-label="Action"><canvas width="180" height="180"></canvas></button>
+<button id="tool" class="pad hud" hidden aria-label="Use tool"><canvas width="138" height="138"></canvas><span class="cap" id="tooln"></span></button>
+<button id="act" class="pad hud" hidden aria-label="Action"><canvas width="180" height="180"></canvas><span class="cap" id="actn"></span></button>
 <div id="dlg" hidden role="dialog" aria-label="Conversation"><div id="box"><canvas id="face" width="188" height="208"></canvas><div id="who"></div><p id="say" aria-live="polite"></p><form id="ask" hidden><input id="namebox" maxlength="14" autocomplete="off" aria-label="Your name"><button>That's me</button></form><div id="more"></div></div><div id="opts"></div></div>
-<div id="sheet" hidden role="dialog" aria-label="Bag, map and story"><div id="tabs" role="tablist"><button role="tab" data-t="map">Map</button><button role="tab" data-t="bag">Bag</button><button role="tab" data-t="story">Story</button><button id="close" aria-label="Close">×</button></div><div id="page"></div></div>
+<div id="sheet" hidden role="dialog" aria-label="Bag, map and story"><div id="tabs" role="tablist"><button role="tab" data-t="map">Map</button><button role="tab" data-t="bag">Bag</button><button role="tab" data-t="goals">Goals</button><button role="tab" data-t="story">Story</button><button id="close" aria-label="Close">×</button></div><div id="page"></div></div>
+<div id="card" hidden role="dialog" aria-labelledby="cardt"><div id="cardin"><canvas id="cardpic" width="252" height="252"></canvas><h2 id="cardt"></h2><p id="cardd"></p><button class="btn" id="cardok">Got it!</button></div></div>
 <div id="scene" hidden><canvas></canvas><div id="words"><p></p></div></div>
 <div id="title"><h1>Bellwake</h1><p>Chapter one: the island nobody leaves</p><div class="go"><button class="btn" id="play">Wake up</button><button class="btn soft" id="anew" hidden>Start again</button></div></div>
 <div id="fade"><span></span></div>
@@ -91,6 +101,7 @@ button:focus-visible,input:focus-visible{outline:4px solid var(--coral);outline-
 <script src="js/ground.js"></script>
 <script src="js/game.js"></script>
 <script src="js/story.js"></script>
+<script src="js/guide.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
